@@ -12,7 +12,7 @@ Describe a website, let Gemini build it with your own API key, and publish it at
 4. In the Make hub admin portal, set the `makesite` server address. The site looks it up from `maketools-api` in the background and falls back to `web/.env.production`.
 
 ## Deploy
-`npm run install:all && npm run deploy:web`
+The website deploys from GitHub Actions (`Deploy website`) once the repository secret `FIREBASE_SERVICE_ACCOUNT` is set; it also creates the Hosting site. The API deploys on Render on each push. By hand: `npm run install:all && npm run deploy:web`.
 
 ## Test
 `npm test` and `npm --prefix web test`
