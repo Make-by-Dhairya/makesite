@@ -1,6 +1,6 @@
 // The Render server's address can change, so the Make hub is asked for it. The page never waits for that:
 // it uses the last saved (or build-time) address at once and refreshes in the background.
-export const LOOKUP = 'https://maketools-api.onrender.com/api/site-url/makesite';
+export const LOOKUP = 'https://maketools-api.onrender.com/api/site-url/makesites';
 export const SAVE_KEY = 'makesite_api_url';
 
 /** Returns a clean address, or '' unless it is https on onrender.com. */

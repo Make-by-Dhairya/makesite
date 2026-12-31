@@ -1,4 +1,4 @@
-// Published websites are written by AI from a stranger's prompt, so they never run as makesite.web.app itself.
+// Published websites are written by AI from a stranger's prompt, so they never run as makesites.web.app itself.
 // They run in a sandboxed iframe with no access to sign-ins, saved keys or storage. Keep allow-same-origin OUT of this list.
 export const SANDBOX = 'allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox';
 
