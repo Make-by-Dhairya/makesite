@@ -1,0 +1,24 @@
+# MakeSite
+
+Describe a website, let Gemini build it with your own API key, and publish it at `https://makesite.web.app/<name>`. Part of the Make family.
+
+- `web/`: React + Vite + Tailwind, hosted on Firebase Hosting (site `makesite`, project `makebytechd`)
+- `server/`: Express API on Render (`makesite-api`) that stores published sites in Firestore (`sites` collection)
+
+## Set up once
+1. `firebase hosting:sites:create makesite --project makebytechd`
+2. On Render, create a Blueprint from this repo and set `FIREBASE_SERVICE_ACCOUNT` (key JSON for `makebytechd`; never commit it).
+3. In Firebase > Authentication > Settings > Authorized domains, add `makesite.web.app`.
+4. In the Make hub admin portal, set the `makesite` server address. The site looks it up from `maketools-api` in the background and falls back to `web/.env.production`.
+
+## Deploy
+`npm run install:all && npm run deploy:web`
+
+## Test
+`npm test` and `npm --prefix web test`
+
+## Safety notes
+- Gemini keys stay in the maker's browser.
+- Published pages run in a sandboxed iframe. Never add `allow-same-origin` (see `web/src/frame.js`).
+- Take a site down by setting `hidden: true` on its `sites` document.
+- Firestore rules are shared by all Make sites. `sites` must not be readable or writable by clients.

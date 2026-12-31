@@ -1,0 +1,7 @@
+{ "name": "makesite", "private": true,
+  "scripts": {
+    "install:all": "npm --prefix web install && npm --prefix server install",
+    "build": "npm --prefix web run build",
+    "test": "npm --prefix server test",
+    "deploy:web": "npm run build && firebase deploy --only hosting:makesite --project makebytechd"
+  } }
