@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import admin from 'firebase-admin';
+import { assetIds, joinAssets } from './assets.js';
 import { cleanSite, validSlug } from './site.js';
 
 let sa;
@@ -19,7 +20,7 @@ const limit = (windowMs, max) => rateLimit({ windowMs, limit: max, message: { er
 const app = express();
 app.set('trust proxy', 1);
 app.use(cors());   // auth uses Bearer tokens, not cookies
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '5mb' }));
 app.use(wrap(async (req, _res, next) => {
   const h = req.get('authorization') || '';
   if (h.startsWith('Bearer ')) { try { req.uid = (await admin.auth().verifyIdToken(h.slice(7))).uid; } catch {} }
@@ -34,6 +35,21 @@ async function owned(req, res) {
   return { ref, data: s.data() };
 }
 
+/** Save the pictures of a site, then drop the ones it no longer uses. */
+async function saveAssets(ref, assets) {
+  const col = ref.collection('assets');
+  for (const [id, data] of assets) await col.doc(id).set({ data });
+}
+async function dropUnused(ref, assets) {
+  for (const d of await ref.collection('assets').listDocuments()) if (!assets.has(d.id)) await d.delete();
+}
+async function fullHtml(ref, html) {
+  const ids = assetIds(html);
+  if (!ids.length) return html;
+  const docs = await db.getAll(...ids.map(id => ref.collection('assets').doc(id)));
+  return joinAssets(html, new Map(docs.filter(d => d.exists).map(d => [d.id, d.data().data])));
+}
+
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 app.get('/api/check-slug/:slug', wrap(async (req, res) => {
@@ -46,8 +62,15 @@ app.post('/api/sites', limit(3600_000, 30), signedIn, wrap(async (req, res) => {
   const slug = req.body.slug;
   if (!validSlug(slug)) return fail(res, 400, 'That link is not allowed. Use 3 to 40 small letters, numbers or dashes.');
   if ((await sites.where('ownerUid', '==', req.uid).count().get()).data().count >= MAX_SITES) return fail(res, 400, `You can publish up to ${MAX_SITES} websites. Delete one first.`);
-  try { await sites.doc(slug).create({ ...site, ownerUid: req.uid, createdAt: Date.now(), updatedAt: Date.now(), reports: 0 }); }
-  catch (e) { if (e.code === 6) return fail(res, 409, 'That link is already taken. Try another.'); throw e; }
+  const { assets, ...data } = site, ref = sites.doc(slug);
+  try { await ref.create({ ...data, ownerUid: req.uid, createdAt: Date.now(), updatedAt: Date.now(), reports: 0 }); }
+  catch (e) {
+    if (e.code !== 6) throw e;
+    // Tell the owner it is their own website, so the page can offer to update it instead.
+    if ((await ref.get()).data()?.ownerUid === req.uid) return res.status(409).json({ error: 'You already have a website at this link.', mine: true });
+    return fail(res, 409, 'That link is already taken. Try another.');
+  }
+  try { await saveAssets(ref, assets); } catch (e) { await db.recursiveDelete(ref).catch(() => {}); throw e; }
   res.status(201).json({ slug });
 }));
 
@@ -55,20 +78,22 @@ app.post('/api/sites', limit(3600_000, 30), signedIn, wrap(async (req, res) => {
 app.get('/api/sites/:slug', wrap(async (req, res) => {
   const s = validSlug(req.params.slug) && await sites.doc(req.params.slug).get();
   if (!s || !s.exists || s.data().hidden) return fail(res, 404, 'There is no website at this link.');
-  res.json({ title: s.data().title, html: s.data().html });
+  res.json({ title: s.data().title, html: await fullHtml(s.ref, s.data().html) });
 }));
 app.get('/api/sites/:slug/manage', signedIn, wrap(async (req, res) => {
   const o = await owned(req, res); if (!o) return;
-  const { title, prompt, html } = o.data; res.json({ slug: req.params.slug, title, prompt, html });
+  const { title, prompt, html } = o.data; res.json({ slug: req.params.slug, title, prompt, html: await fullHtml(o.ref, html) });
 }));
 app.put('/api/sites/:slug', limit(3600_000, 120), signedIn, wrap(async (req, res) => {
   const o = await owned(req, res); if (!o) return;
   const site = cleanSite(req.body); if (site.error) return fail(res, 400, site.error);
-  await o.ref.update({ ...site, updatedAt: Date.now() }); res.json({ slug: req.params.slug });
+  const { assets, ...data } = site;
+  await saveAssets(o.ref, assets); await o.ref.update({ ...data, updatedAt: Date.now() }); await dropUnused(o.ref, assets);
+  res.json({ slug: req.params.slug });
 }));
 app.delete('/api/sites/:slug', signedIn, wrap(async (req, res) => {
   const o = await owned(req, res); if (!o) return;
-  await o.ref.delete(); res.json({ ok: true });
+  await db.recursiveDelete(o.ref); res.json({ ok: true });
 }));
 app.get('/api/my/sites', signedIn, wrap(async (req, res) => {
   const snap = await sites.where('ownerUid', '==', req.uid).select('title', 'updatedAt', 'hidden').get();

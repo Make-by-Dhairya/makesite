@@ -27,3 +27,14 @@ test('published pages are isolated', () => {
   assert.ok(d.indexOf('Content-Security-Policy') < d.indexOf('<body>'));
   assert.equal(d.match(/<!doctype/gi).length, 1);
 });
+
+test('pictures are not sent as text and come back; files are attached', async () => {
+  const pic = 'data:image/webp;base64,' + 'A'.repeat(5000), added = 'data:image/png;base64,' + 'B'.repeat(3000);
+  let sent;
+  const out = await generateSite({ key: 'k', title: 't', prompt: 'p', current: `<!doctype html><html><img src="${pic}"></html>`,
+    files: [{ kind: 'text', name: 'a.txt', text: 'facts' }, { kind: 'pdf', name: 'b.pdf', data: 'JVBE' }, { kind: 'image', name: 'c.png', url: added, mime: 'image/png' }],
+    fetchFn: async (_u, o) => { sent = JSON.parse(o.body).contents[0].parts; return reply(200, { candidates: [{ content: { parts: [{ text: '<!doctype html><html><img src="ms-image:1"><img src="ms-image:2"></html>' }] } }] }); } });
+  assert.ok(!sent[0].text.includes('base64') && sent[0].text.includes('ms-image:1'));
+  assert.equal(sent.filter(p => p.inlineData).length, 2);
+  assert.ok(out.includes(pic) && out.includes(added));
+});

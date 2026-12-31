@@ -54,7 +54,7 @@ export function Dashboard() {
             <button className="make-btn bg-rose-600 text-white" onClick={() => api(`/api/sites/${r.slug}`, { method: 'DELETE' }).then(load).catch(e => setErr(e.message))}>Yes</button>
           </> : <>
             <Link to={`/${r.slug}`} className="make-btn make-btn-ghost"><ExternalLink className="h-4 w-4" /><span className="sr-only">Open</span></Link>
-            <Link to={`/dashboard?edit=${r.slug}`} className="make-btn make-btn-ghost"><Pencil className="h-4 w-4" /><span className="sr-only">Edit</span></Link>
+            <Link to={`/dashboard?edit=${r.slug}`} className="make-btn make-btn-secondary"><Pencil className="h-4 w-4" />Edit</Link>
             <button aria-label="Delete" className="make-btn make-btn-ghost" onClick={() => setConfirm(r.slug)}><Trash2 className="h-4 w-4" /></button>
           </>}
         </div>))}
@@ -65,11 +65,12 @@ export function Dashboard() {
 export const Help = () => <Text title="Help" items={[
   'Get a Gemini API key at aistudio.google.com/apikey and paste it on the Create page.',
   'If your key reaches its limit, wait a while or check your quota in AI Studio.',
+  'Use Edit by hand to change text, pictures and icons, or drag blocks to move them. Then tap Publish changes.',
   'Websites are a single page. They cannot send data, take sign-ins or payments, or remember things between visits.',
   'The first visit after a quiet period can take about a minute.']} />;
 export const Privacy = () => <Text title="Privacy" items={[
   'Your Gemini API key is used only by your browser to call Google. MakeSite\'s server never receives it. If you tick "Remember on this device", it is saved in this browser.',
-  'What you type to describe a website is sent to Google Gemini under Google\'s terms.',
+  'What you type and the files you attach are sent to Google Gemini under Google\'s terms. MakeSite does not keep the files.',
   'When you publish, we store the website, its name, your first description and your account ID. Published websites are public.',
   'Deleting a website removes it from MakeSite.']} />;
 export const Terms = () => <Text title="Terms" items={[

@@ -14,6 +14,9 @@ Describe a website, let Gemini build it with your own API key, and publish it at
 ## Deploy
 The website deploys from GitHub Actions (`Deploy website`) once the repository secret `FIREBASE_SERVICE_ACCOUNT` is set; it also creates the Hosting site. The API deploys on Render on each push. By hand: `npm run install:all && npm run deploy:web`.
 
+## Editing and files
+Hand editing (`web/src/editor.js`) changes the source HTML; the sandbox only reports taps and drags. Attached files go from the browser to Gemini and are not stored. Pictures are saved in `sites/{slug}/assets`.
+
 ## Test
 `npm test` and `npm --prefix web test`
 

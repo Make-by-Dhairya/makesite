@@ -14,7 +14,7 @@ export async function api<T = any>(path: string, o: { method?: string; body?: un
   try { r = await fetch(base.get() + path, { method: o.method || 'GET', headers, body: o.body ? JSON.stringify(o.body) : undefined }); }
   catch { throw new Error('Cannot reach the server. It may be waking up. Try again in a minute.'); }
   const d = await r.json().catch(() => null);
-  if (!r.ok || !d) throw new Error(d?.error || `Request failed (${r.status})`);
+  if (!r.ok || !d) throw Object.assign(new Error(d?.error || `Request failed (${r.status})`), { mine: !!d?.mine });
   return d as T;
 }
 /** "The Coding Website" -> "thecodingwebsite" */
