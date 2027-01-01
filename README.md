@@ -17,6 +17,9 @@ The website deploys from GitHub Actions (`Deploy website`) once the repository s
 ## Editing and files
 Hand editing (`web/src/editor.js`) changes the source HTML; the sandbox only reports taps and drags. Attached files go from the browser to Gemini and are not stored. Pictures are saved in `sites/{slug}/assets`.
 
+## Profile
+`/profile` edits a MakeSite-only name, photo and description (`makesite_profiles`, server only), tests and saves the Gemini key on the device, and can delete the person's MakeSite data. It never deletes the shared sign-in account.
+
 ## Test
 `npm test` and `npm --prefix web test`
 

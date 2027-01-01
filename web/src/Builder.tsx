@@ -7,17 +7,18 @@ import { ACCEPT, MAX_FILES, MAX_SEND, readFile } from './files';
 import { frameDoc, SANDBOX } from './frame';
 import { generateSite, SiteFile } from './gemini';
 import { GoogleButton } from './GoogleButton';
+import { IDEAS } from './ideas';
+import { readKey, storeKey } from './key';
 import { Link } from './router';
 
 export type SiteData = { slug: string; title: string; prompt: string; html: string };
-const KEY = 'makesite_gemini_key';
-const readKey = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
 
 export function Builder({ edit }: { edit?: SiteData }) {
   const { user } = useAuth();
   const [key, setKey] = useState(readKey); const [remember, setRemember] = useState(() => !!readKey());
   const [title, setTitle] = useState(edit?.title || ''); const [slug, setSlug] = useState(edit?.slug || ''); const [touched, setTouched] = useState(!!edit);
-  const [prompt, setPrompt] = useState(''); const [made, setMade] = useState(edit?.prompt || ''); const [html, setHtml] = useState(edit?.html || '');
+  // Arriving from an idea card fills in the description
+  const [prompt, setPrompt] = useState(() => (!edit && IDEAS.find(i => i.id === new URLSearchParams(location.search).get('idea'))?.prompt) || ''); const [made, setMade] = useState(edit?.prompt || ''); const [html, setHtml] = useState(edit?.html || '');
   const [files, setFiles] = useState<SiteFile[]>([]); const [reading, setReading] = useState(false);
   const [tab, setTab] = useState<'preview' | 'edit'>('preview'); const [past, setPast] = useState<string[]>([]);
   const [published, setPublished] = useState(edit?.slug || '');   // stays set, so later publishes update this website
@@ -54,7 +55,7 @@ export function Builder({ edit }: { edit?: SiteData }) {
   }
   const [busy, setBusy] = useState<'' | 'make' | 'publish'>(''); const [err, setErr] = useState(''); const [live, setLive] = useState('');
 
-  const keep = (k: string, on: boolean) => { try { on && k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch {} };
+  const keep = (k: string, on: boolean) => storeKey(on ? k : '');
 
   async function make() {
     setErr(''); setLive(''); setMine(false);

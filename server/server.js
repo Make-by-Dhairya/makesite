@@ -4,6 +4,7 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import admin from 'firebase-admin';
 import { assetIds, joinAssets } from './assets.js';
+import { cleanProfile } from './profile.js';
 import { cleanSite, validSlug } from './site.js';
 
 let sa;
@@ -102,6 +103,20 @@ app.get('/api/my/sites', signedIn, wrap(async (req, res) => {
 app.post('/api/sites/:slug/report', limit(3600_000, 5), wrap(async (req, res) => {
   if (validSlug(req.params.slug)) await sites.doc(req.params.slug).update({ reports: admin.firestore.FieldValue.increment(1) }).catch(() => {});
   res.json({ ok: true });
+}));
+
+// ───── profile (kept for MakeSite only; the sign-in account itself is shared with other Make sites) ─────
+const profiles = db.collection('makesite_profiles');
+app.get('/api/me', signedIn, wrap(async (req, res) => res.json({ profile: (await profiles.doc(req.uid).get()).data() || null, maxSites: MAX_SITES })));
+app.put('/api/me', limit(3600_000, 60), signedIn, wrap(async (req, res) => {
+  const p = cleanProfile(req.body); if (p.error) return fail(res, 400, p.error);
+  await profiles.doc(req.uid).set({ ...p, updatedAt: Date.now() }); res.json({ profile: p });
+}));
+/** Removes the person's websites and MakeSite profile. */
+app.delete('/api/me', limit(3600_000, 5), signedIn, wrap(async (req, res) => {
+  const snap = await sites.where('ownerUid', '==', req.uid).get();
+  for (const d of snap.docs) await db.recursiveDelete(d.ref);
+  await profiles.doc(req.uid).delete(); res.json({ deleted: snap.docs.length });
 }));
 
 app.use((err, _req, res, _next) => {

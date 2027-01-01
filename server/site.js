@@ -1,7 +1,7 @@
 import { MAX_ASSET, MAX_ASSETS, MAX_TOTAL, splitAssets } from './assets.js';
 
 // Rules for what can be published. Kept apart from server.js so they can be tested without Firebase.
-const RESERVED = new Set(['api', 'app', 'create', 'edit', 'dashboard', 'signin', 'signup', 'login', 'help', 'about', 'privacy', 'terms', 'admin', 'new', 'assets', 'static', 'favicon', 'manifest', 'sw', 'faq', 'contact', 'pricing', 'docs', 'templates', 'features']);
+const RESERVED = new Set(['api', 'app', 'create', 'edit', 'dashboard', 'signin', 'signup', 'login', 'help', 'about', 'privacy', 'terms', 'admin', 'new', 'assets', 'static', 'favicon', 'manifest', 'sw', 'faq', 'contact', 'pricing', 'docs', 'templates', 'features', 'profile', 'account']);
 export const validSlug = s => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(s) && !RESERVED.has(s);
 export const MAX_HTML_BYTES = 700_000;   // a Firestore document holds 1 MiB
 
